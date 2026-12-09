@@ -221,6 +221,24 @@ describe('VideosStorageService', () => {
         options: { expiresIn: 900 },
       });
     });
+
+    it('should include the filename in the disposition when given', async () => {
+      const url = await service.presignDownload(
+        'videos/c1/v1/original.webm',
+        900,
+        'meu-video.webm',
+      );
+
+      expect(url).toBe('url-obj-dl');
+      expect(presignCall(0)).toEqual({
+        input: {
+          Bucket: 'streamtube',
+          Key: 'videos/c1/v1/original.webm',
+          ResponseContentDisposition: 'attachment; filename="meu-video.webm"',
+        },
+        options: { expiresIn: 900 },
+      });
+    });
   });
 
   describe('presignGet', () => {

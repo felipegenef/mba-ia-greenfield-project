@@ -16,6 +16,7 @@ import { VideoStatus } from './enums/video-status.enum';
 import {
   VideoNotOwnedException,
   VideoNotFoundException,
+  VideoNotReadyException,
 } from './video.exceptions';
 import { VideoSlugService } from './video-slug.service';
 import { VideosService } from './videos.service';
@@ -267,6 +268,96 @@ describe('VideosService (integration — real DB and MinIO)', () => {
 
       await expect(service.getBySlugPublic('missing-slug')).rejects.toThrow(
         VideoNotFoundException,
+      );
+    });
+  });
+
+  describe('playback artifacts for a ready video (real MinIO presigns)', () => {
+    async function seedReadyVideo(): Promise<Video> {
+      const { user, channel } = await createUserWithChannel();
+      const created = await service.createDraft(
+        { sub: user.id, email: user.email },
+        draftDto(),
+      );
+      const video = await videoRepository.findOneByOrFail({ id: created.id });
+
+      const originalKey = `videos/${channel.id}/${video.id}/original.mp4`;
+      const playlistKey = `videos/${channel.id}/${video.id}/hls/playlist.m3u8`;
+      const thumbnailKey = `thumbnails/${channel.id}/${video.id}.jpg`;
+
+      for (const [key, body] of [
+        [originalKey, 'original-bytes'],
+        [playlistKey, '#EXTM3U'],
+        [thumbnailKey, 'jpeg-bytes'],
+      ] as const) {
+        await seedS3.send(
+          new PutObjectCommand({
+            Bucket: bucket,
+            Key: key,
+            Body: Buffer.from(body),
+          }),
+        );
+      }
+
+      await videoRepository.update(video.id, {
+        status: VideoStatus.READY,
+        original_key: originalKey,
+        hls_playlist_key: playlistKey,
+        thumbnail_key: thumbnailKey,
+        duration_seconds: 2,
+        width: 1280,
+        height: 720,
+      });
+
+      return videoRepository.findOneByOrFail({ id: video.id });
+    }
+
+    async function fetchOk(url: string): Promise<Response> {
+      const res = await fetch(url);
+      expect(res.status).toBe(200);
+      return res;
+    }
+
+    it('presigns the playlist and the thumbnail and both resolve against MinIO', async () => {
+      const video = await seedReadyVideo();
+
+      const metadata = await service.getBySlugPublic(video.slug);
+
+      expect(metadata.status).toBe(VideoStatus.READY);
+      expect(metadata.durationSeconds).toBe(2);
+      expect(metadata.width).toBe(1280);
+      expect(metadata.height).toBe(720);
+
+      const playlist = await fetchOk(metadata.playlistUrl!);
+      expect(await playlist.text()).toBe('#EXTM3U');
+      await fetchOk(metadata.thumbnailUrl!);
+    });
+
+    it('presigns the original download with attachment filename slug.ext', async () => {
+      const video = await seedReadyVideo();
+
+      const download = await service.getDownloadBySlug(video.slug);
+
+      expect(download.expiresIn).toBe(900);
+      const res = await fetchOk(download.downloadUrl);
+      expect(res.headers.get('content-disposition')).toContain('attachment');
+      expect(res.headers.get('content-disposition')).toContain(
+        `${video.slug}.mp4`,
+      );
+      expect(Buffer.from(await res.arrayBuffer()).toString()).toBe(
+        'original-bytes',
+      );
+    });
+
+    it('still 409s the download for a video that is not ready', async () => {
+      const { user } = await createUserWithChannel();
+      const created = await service.createDraft(
+        { sub: user.id, email: user.email },
+        draftDto(),
+      );
+
+      await expect(service.getDownloadBySlug(created.slug)).rejects.toThrow(
+        VideoNotReadyException,
       );
     });
   });
