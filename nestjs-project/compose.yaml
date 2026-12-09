@@ -5,6 +5,8 @@ services:
       dockerfile: Dockerfile.dev
     ports:
       - 3000:3000
+    security_opt:
+      - label:disable
     volumes:
       - .:/home/node/app
     depends_on:
