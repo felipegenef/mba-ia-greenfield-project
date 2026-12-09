@@ -172,14 +172,24 @@ export class VideosStorageService implements OnModuleDestroy {
     );
   }
 
-  /** Presigned GET that forces the browser to download (attachment disposition). */
-  async presignDownload(key: string, expiresIn: number): Promise<string> {
+  /**
+   * Presigned GET that forces the browser to download (attachment
+   * disposition). When `filename` is given, the disposition names the file
+   * for the browser's save dialog.
+   */
+  async presignDownload(
+    key: string,
+    expiresIn: number,
+    filename?: string,
+  ): Promise<string> {
     return getSignedUrl(
       this.s3,
       new GetObjectCommand({
         Bucket: this.bucket,
         Key: key,
-        ResponseContentDisposition: 'attachment',
+        ResponseContentDisposition: filename
+          ? `attachment; filename="${filename}"`
+          : 'attachment',
       }),
       { expiresIn },
     );
