@@ -6,11 +6,13 @@ import queueConfig from '../config/queue.config';
 import storageConfig from '../config/storage.config';
 import videosConfig from '../config/videos.config';
 import { envValidationSchema } from '../config/env.validation';
+import { VideosWorkerRuntimeModule } from './worker-runtime.module';
 
 /**
  * Application context for the standalone video worker (TD-08): the same
- * codebase as the API, booted without HTTP. Step 03 wires config + database;
- * the RabbitMQ consumer and processing pipeline are registered progressively.
+ * codebase as the API, booted without HTTP. Owns the config + database
+ * wiring; the consumer/recovery/processor graph comes from the runtime
+ * module.
  */
 @Module({
   imports: [
@@ -33,6 +35,7 @@ import { envValidationSchema } from '../config/env.validation';
         synchronize: false,
       }),
     }),
+    VideosWorkerRuntimeModule,
   ],
 })
 export class VideosWorkerModule {}

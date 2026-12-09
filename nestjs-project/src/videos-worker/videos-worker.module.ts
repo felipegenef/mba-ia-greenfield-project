@@ -1,7 +1,6 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { Video } from '../videos/entities/video.entity';
-import { VideosModule } from '../videos/videos.module';
 import { VideoProcessorService } from './video-processor.service';
 
 /**
@@ -14,7 +13,7 @@ import { VideoProcessorService } from './video-processor.service';
  * class-name clash with the standalone bootstrap module in src/worker.
  */
 @Module({
-  imports: [TypeOrmModule.forFeature([Video]), VideosModule],
+  imports: [TypeOrmModule.forFeature([Video])],
   providers: [VideoProcessorService],
   exports: [VideoProcessorService],
 })
