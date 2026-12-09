@@ -21,6 +21,7 @@ import { CurrentUser } from '../auth/decorators/current-user.decorator';
 import { Public } from '../auth/decorators/public.decorator';
 import type { JwtPayload } from '../auth/auth.types';
 import { CreateVideoDto } from './dto/create-video.dto';
+import { CompleteUploadDto } from './dto/complete-upload.dto';
 import {
   CreatedVideoResponse,
   PublicVideoResponse,
@@ -28,11 +29,19 @@ import {
   VideoListItem,
   VideosService,
 } from './videos.service';
+import {
+  CompletedUploadResponse,
+  VideosUploadsService,
+  type UploadHandshakeResponse,
+} from './videos-uploads.service';
 
 @ApiTags('videos')
 @Controller('videos')
 export class VideosController {
-  constructor(private readonly videosService: VideosService) {}
+  constructor(
+    private readonly videosService: VideosService,
+    private readonly uploadsService: VideosUploadsService,
+  ) {}
 
   @Post()
   @ApiBearerAuth('access-token')
@@ -175,6 +184,113 @@ export class VideosController {
   })
   downloadBySlug(@Param('slug') slug: string): Promise<VideoDownloadResponse> {
     return this.videosService.getDownloadBySlug(slug);
+  }
+
+  @Post(':id/upload')
+  @HttpCode(HttpStatus.OK)
+  @ApiBearerAuth('access-token')
+  @ApiOperation({
+    summary: 'Open the multipart upload session',
+    description:
+      'Creates the multipart session in MinIO and returns one presigned URL per part. The client PUTs each part directly to MinIO and collects the ETag headers. Idempotent while the video is a draft: an open session is reused and re-presigned.',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Multipart session open with presigned part URLs',
+    schema: {
+      properties: {
+        uploadId: { type: 'string' },
+        key: { type: 'string' },
+        parts: {
+          type: 'array',
+          items: {
+            properties: {
+              partNumber: { type: 'integer' },
+              url: { type: 'string' },
+            },
+          },
+        },
+      },
+    },
+  })
+  @ApiResponse({
+    status: 401,
+    description: 'Missing or invalid access token',
+    schema: { $ref: getSchemaPath(ApiErrorEnvelope) },
+  })
+  @ApiResponse({
+    status: 403,
+    description: 'Authenticated user does not own the video',
+    schema: { $ref: getSchemaPath(ApiErrorEnvelope) },
+  })
+  @ApiResponse({
+    status: 404,
+    description: 'Video not found',
+    schema: { $ref: getSchemaPath(ApiErrorEnvelope) },
+  })
+  @ApiResponse({
+    status: 409,
+    description: 'Video is not in the draft state',
+    schema: { $ref: getSchemaPath(ApiErrorEnvelope) },
+  })
+  startUpload(
+    @CurrentUser() user: JwtPayload,
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<UploadHandshakeResponse> {
+    return this.uploadsService.startUpload(id, user);
+  }
+
+  @Post(':id/upload/complete')
+  @HttpCode(HttpStatus.OK)
+  @ApiBearerAuth('access-token')
+  @ApiOperation({
+    summary: 'Complete the multipart upload',
+    description:
+      'Validates the part list, completes the multipart session, records the real object size, moves the video to processing and publishes the processing job after the commit.',
+  })
+  @ApiResponse({
+    status: 200,
+    description: 'Video is processing',
+    schema: {
+      properties: {
+        id: { type: 'string', format: 'uuid' },
+        slug: { type: 'string' },
+        status: { type: 'string', example: 'processing' },
+      },
+    },
+  })
+  @ApiResponse({
+    status: 401,
+    description: 'Missing or invalid access token',
+    schema: { $ref: getSchemaPath(ApiErrorEnvelope) },
+  })
+  @ApiResponse({
+    status: 403,
+    description: 'Authenticated user does not own the video',
+    schema: { $ref: getSchemaPath(ApiErrorEnvelope) },
+  })
+  @ApiResponse({
+    status: 404,
+    description: 'Video not found',
+    schema: { $ref: getSchemaPath(ApiErrorEnvelope) },
+  })
+  @ApiResponse({
+    status: 409,
+    description: 'No open session or video not in the draft state',
+    schema: { $ref: getSchemaPath(ApiErrorEnvelope) },
+  })
+  @ApiResponse({
+    status: 422,
+    description:
+      'Part list invalid (empty, count mismatch, not ascending or missing ETags)',
+    schema: { $ref: getSchemaPath(ApiErrorEnvelope) },
+  })
+  completeUpload(
+    @CurrentUser() user: JwtPayload,
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() dto: CompleteUploadDto,
+  ): Promise<CompletedUploadResponse> {
+    return this.uploadsService.completeUpload(id, user, dto.parts);
   }
 
   @Delete(':id')

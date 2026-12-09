@@ -14,6 +14,7 @@ import storageConfig from './config/storage.config';
 import swaggerConfig from './config/swagger.config';
 import videosConfig from './config/videos.config';
 import { envValidationSchema } from './config/env.validation';
+import { RabbitMQModule } from './rabbitmq/rabbitmq.module';
 
 @Module({
   imports: [
@@ -47,6 +48,7 @@ import { envValidationSchema } from './config/env.validation';
       }),
     }),
     AuthModule,
+    RabbitMQModule,
     VideosModule,
   ],
   controllers: [AppController],
