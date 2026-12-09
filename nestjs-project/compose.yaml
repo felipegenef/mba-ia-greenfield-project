@@ -1,6 +1,6 @@
 services:
   nestjs-api:
-    build: 
+    build:
       context: .
       dockerfile: Dockerfile.dev
     ports:
@@ -14,6 +14,28 @@ services:
         condition: service_healthy
       mailpit:
         condition: service_started
+      rabbitmq:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+
+  video-worker:
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    command: npm run worker
+    security_opt:
+      - label:disable
+    volumes:
+      - .:/home/node/app
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
 
   db:
     image: postgres:17
@@ -35,4 +57,58 @@ services:
       - "1025:1025"
       - "8025:8025"
 
+  minio:
+    # Upstream minio/minio now requires authenticated pulls (2025); this is
+    # the functional equivalent mirrored by Rancher (same server binary).
+    image: rancher/mirrored-minio-minio:RELEASE.2023-07-07T07-13-57Z
+    command: server /data --console-address ":9001"
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+    environment:
+      - MINIO_ROOT_USER=streamtube
+      - MINIO_ROOT_PASSWORD=streamtube
+      - MINIO_API_CORS_ALLOW_ORIGIN=*
+    volumes:
+      - minio-data:/data
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:9000/minio/health/live"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
 
+  # One-shot job: creates the streamtube bucket and enables anonymous
+  # public reads (presigned flows and the future HLS player need it).
+  # CORS for browser part-uploads comes from MINIO_API_CORS_ALLOW_ORIGIN
+  # on the minio service itself.
+  minio-init:
+    image: rancher/mirrored-minio-mc:RELEASE.2023-06-28T21-54-17Z
+    depends_on:
+      minio:
+        condition: service_healthy
+    environment:
+      - MC_HOST_myminio=http://${MINIO_ACCESS_KEY}:${MINIO_SECRET_KEY}@minio:9000
+    entrypoint: /bin/sh
+    command:
+      - -c
+      - |
+        mc mb --ignore-existing myminio/streamtube &&
+        mc anonymous set download myminio/streamtube &&
+        echo "minio-init: bucket streamtube ready (anonymous download)"
+
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    environment:
+      - RABBITMQ_DEFAULT_USER=streamtube
+      - RABBITMQ_DEFAULT_PASS=streamtube
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  minio-data:
