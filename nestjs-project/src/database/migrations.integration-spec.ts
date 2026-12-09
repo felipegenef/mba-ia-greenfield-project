@@ -31,12 +31,13 @@ describe('Database migrations (integration)', () => {
 
     await dataSource.initialize();
 
-    await Promise.all([
-      ...MANAGED_TABLES.map((table) =>
-        dataSource.query(`DROP TABLE IF EXISTS "${table}" CASCADE`),
-      ),
-      dataSource.query(`DROP TABLE IF EXISTS "migrations" CASCADE`),
-    ]);
+    // Reset the whole schema, not just the managed tables: earlier suites in the
+    // same jest run (default sequencer orders by size, not path) connect with
+    // synchronize:true and create the enum types that these migrations also
+    // create. DROP TABLE ... CASCADE does not remove types, so the migrations
+    // would fail with "type ... already exists" whenever the DB is not pristine.
+    await dataSource.query(`DROP SCHEMA public CASCADE`);
+    await dataSource.query(`CREATE SCHEMA public`);
   });
 
   afterAll(async () => {
