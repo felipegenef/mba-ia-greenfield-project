@@ -20,9 +20,9 @@ sources_mtime:
 | SI-03.1 | done | env.validation.integration-spec +7 | Deps, configs storage/queue/videos, Compose (minio, minio-init, rabbitmq, video-worker), ffmpeg na imagem; imagens mirrored (upstream fechou pulls anônimos) |
 | SI-03.2 | done | video.entity.integration-spec 7/7 | Entidade + enum + migration CreateVideos (colunas do handshake incluídas); migrations.integration-spec atualizada p/ 3 migrations/5 tabelas; ALL_ENTITIES atualizado em 10 suites |
 | SI-03.3 | done | storage unit 12/12 + integration 4/4 (MinIO real) | VideosStorageService (multipart, presigns, head, deletePrefix em lote); middleware Content-MD5 p/ DeleteObjects no MinIO |
-| SI-03.4 | pending | | |
-| SI-03.5 | pending | | |
-| SI-03.6 | pending | | |
+| SI-03.4 | done | slug unit + service unit/int + e2e parcial | Draft com slug único, exceções de domínio, controller + Swagger, @Public() reutilizado |
+| SI-03.5 | done | uploads unit/int (MinIO+RabbitMQ real) + e2e | Handshake multipart idempotente, publish pós-commit validado via checkQueue; RabbitMQModule compartilhado; test:e2e --runInBand fix |
+| SI-03.6 | done | storage filename + int com presign 200 + e2e | Playback/download públicos presignados, 409 VIDEO_NOT_READY |
 | SI-03.7 | pending | | |
 | SI-03.8 | pending | | |
 | SI-03.9 | pending | | |
