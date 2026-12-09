@@ -43,7 +43,8 @@ export class Video {
   @Column({ type: 'text', nullable: true })
   description: string | null;
 
-  @Column({ type: 'varchar', length: 160, unique: true })
+  @Index('UQ_videos_slug', { unique: true })
+  @Column({ type: 'varchar', length: 160 })
   slug: string;
 
   @Column({ type: 'varchar', length: 20, default: VideoStatus.DRAFT })
