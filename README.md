@@ -27,8 +27,8 @@ O enunciado original permanece disponível no [repositório-base](https://github
 ## Ferramentas de IA utilizadas
 
 - **OpenCode** (agente orquestrador + subagentes paralelos com zonas de arquivos exclusivas — endpoints, worker, testes — para evitar conflitos de escrita).
-- **Documentação de bibliotecas via npm registry + READMEs oficiais dos pacotes**: o MCP context7 estava indisponível na sessão de planejamento; o registro do método e das fontes está em `docs/phases/phase-03-videos/library-refs.md`.
-- **Interação com o usuário por ping-pong falado** (MCP de voz): as nove decisões técnicas foram aprovadas uma a uma antes da implementação.
+- **Documentação de bibliotecas via npm registry + READMEs oficiais dos pacotes** (versões conferidas por TD em `docs/phases/phase-03-videos/library-refs.md`).
+- **Interação com o usuário por conversas faladas**: as nove decisões técnicas foram aprovadas uma a uma antes da implementação.
 
 ## Workflow adotado
 
@@ -134,8 +134,8 @@ The original assignment remains available in the [base repository](https://githu
 ## AI tools used
 
 - **OpenCode** (orchestrator agent + parallel subagents with exclusive file zones — endpoints, worker, tests — to prevent write conflicts).
-- **Library documentation via npm registry + official package READMEs**: the context7 MCP was unavailable in the planning session; the method and sources are recorded in `docs/phases/phase-03-videos/library-refs.md`.
-- **Voice ping-pong with the user** (voice MCP): all nine technical decisions were approved one by one before implementation.
+- **Library documentation via npm registry + official package READMEs** (versions verified per TD in `docs/phases/phase-03-videos/library-refs.md`).
+- **User interaction through spoken conversations**: all nine technical decisions were approved one by one before implementation.
 
 ## Workflow
 

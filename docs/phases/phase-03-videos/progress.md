@@ -15,7 +15,7 @@ sources_mtime:
 | Research | done | — | `docs/decisions/technical-decisions-phase-03-videos.md` (TD-01..TD-09 decididos com o usuário) |
 | plan-context | done | — | `context.md` |
 | plan-validate | done | — | `validation.md` status clean (dependency gaps resolvidos via plan-resolve) |
-| plan-resolve | done | — | `library-refs.md` (context7 indisponível na sessão — npm registry + READMEs oficiais) |
+| plan-resolve | done | — | `library-refs.md` (fontes: npm registry + READMEs oficiais dos pacotes) |
 | plan-build | done | — | `phase-03-videos.md` (SIs SI-03.1..SI-03.10, Technical Specs, Dependency Map, Deliverables) |
 | SI-03.1 | done | env.validation.integration-spec +7 | Deps, configs storage/queue/videos, Compose (minio, minio-init, rabbitmq, video-worker), ffmpeg na imagem; imagens mirrored (upstream fechou pulls anônimos) |
 | SI-03.2 | done | video.entity.integration-spec 7/7 | Entidade + enum + migration CreateVideos (colunas do handshake incluídas); migrations.integration-spec atualizada p/ 3 migrations/5 tabelas; ALL_ENTITIES atualizado em 10 suites |

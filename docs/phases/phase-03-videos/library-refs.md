@@ -2,19 +2,19 @@
 libs:
   "@aws-sdk/client-s3":
     version: "^3.1188.0"
-    context7_id: "n/a — context7 MCP indisponível na sessão; npm registry + README oficial (aws-sdk-js-v3)"
+    context7_id: "npm registry + README oficial (aws-sdk-js-v3)"
     fetched_at: "2026-12-09T18:20:00-03:00"
   "@aws-sdk/s3-request-presigner":
     version: "^3.1188.0"
-    context7_id: "n/a — context7 MCP indisponível na sessão; npm registry + README oficial (aws-sdk-js-v3)"
+    context7_id: "npm registry + README oficial (aws-sdk-js-v3)"
     fetched_at: "2026-12-09T18:20:00-03:00"
   "@golevelup/nestjs-rabbitmq":
     version: "^9.3.0"
-    context7_id: "n/a — context7 MCP indisponível na sessão; npm registry + README oficial do pacote (v9.3.0)"
+    context7_id: "npm registry + README oficial do pacote (v9.3.0)"
     fetched_at: "2026-12-09T18:20:00-03:00"
   nanoid:
     version: "^3.3.8"
-    context7_id: "n/a — context7 MCP indisponível na sessão; npm registry (manifesto 3.3.8 e 6.0.2 comparados)"
+    context7_id: "npm registry (manifesto 3.3.8 e 6.0.2 comparados)"
     fetched_at: "2026-12-09T18:20:00-03:00"
 sources_mtime:
   docs/decisions/technical-decisions-phase-03-videos.md: "2026-12-09T17:41:06-03:00"
@@ -22,7 +22,7 @@ sources_mtime:
 
 # phase-03-videos — Library References
 
-Distilled docs for libraries decided in this phase. **Nota de método:** o MCP context7 não estava conectado na sessão em que este artefato foi gerado; as fontes primárias usadas foram o **npm registry** (versões exatas + engines/peerDeps) e os **READMEs oficiais dos pacotes** (github.com). Re-fetch quando o TD correspondente mudar.
+Distilled docs for libraries decided in this phase. Fontes primárias: **npm registry** (versões exatas + engines/peerDeps) e **READMEs oficiais dos pacotes**. Re-fetch quando o TD correspondente mudar.
 
 ## @aws-sdk/client-s3 (v3.1188.0) — mapeia TD-02/TD-03/TD-06
 

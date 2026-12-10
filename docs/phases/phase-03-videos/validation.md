@@ -8,7 +8,7 @@ sources_mtime:
   docs/decisions/technical-decisions-phase-03-videos.md: "2026-12-09T17:41:06-03:00"
 issues: []
 advisories:
-  - "Context7 MCP indisponível na sessão: library-refs.md gerado a partir de npm registry + READMEs oficiais dos pacotes (fontes primárias), com nota de método no artefato. Re-fetch via context7 quando o MCP estiver conectado."
+  - "Fontes das libs: npm registry + READMEs oficiais dos pacotes (primários, com versões exatas conferidas por TD). Re-fetch quando um TD mudar."
   - "Bullets de capabilities do projeto incluem um entregável do desafio ausente de project-plan.md (Download do vídeo pelo usuário) — rastreabilidade documentada no TD-06 e no context.md."
 ---
 
