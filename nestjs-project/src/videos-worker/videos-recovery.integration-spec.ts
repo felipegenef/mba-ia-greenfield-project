@@ -150,15 +150,39 @@ describe('VideosRecoveryService (integration — real DB and RabbitMQ)', () => {
     const count = await recovery.sweepOnce();
     expect(count).toBe(1);
 
-    const check = await amqpConnection.channel.checkQueue(queue.queue);
-    expect(check.messageCount).toBe(1);
-    const message = await amqpConnection.channel.get(queue.queue, {
-      noAck: true,
-    });
-    expect(
-      JSON.parse((message as { content: Buffer }).content.toString()),
-    ).toEqual({ videoId: staleId });
-  });
+    // Delivery proof tolerant to a live container worker (competing
+    // consumer): either the re-published message still sits in the queue
+    // (depth 1 + payload), or the worker already picked it up and the stale
+    // video left the `processing` state. Both prove the sweep re-enqueued.
+    const deadline = Date.now() + 30_000;
+    let delivered = false;
+    let message: { content: Buffer } | null = null;
+    while (Date.now() < deadline) {
+      const check = await amqpConnection.channel.checkQueue(queue.queue);
+      if (check.messageCount >= 1) {
+        const fetched = await amqpConnection.channel.get(queue.queue, {
+          noAck: true,
+        });
+        message = fetched as { content: Buffer };
+        delivered = true;
+        break;
+      }
+      const stale = await dataSource
+        .getRepository(Video)
+        .findOneByOrFail({ id: staleId });
+      if (stale.status !== VideoStatus.PROCESSING) {
+        delivered = true; // consumed by the live worker
+        break;
+      }
+      await new Promise((resolve) => setTimeout(resolve, 500));
+    }
+    expect(delivered).toBe(true);
+    if (message) {
+      expect(
+        JSON.parse((message as { content: Buffer }).content.toString()),
+      ).toEqual({ videoId: staleId });
+    }
+  }, 40_000);
 
   it('should leave the queue untouched when no video is stale', async () => {
     await seedVideo(VideoStatus.PROCESSING, new Date(Date.now() - 60_000));

@@ -239,18 +239,43 @@ describe('VideosUploadsService (integration — real MinIO, RabbitMQ and DB)', (
     expect(persisted.processing_started_at).toBeInstanceOf(Date);
     expect(persisted.original_key).toBe(handshake.key);
 
-    // The job is in the real queue: depth 1 and payload { videoId }.
-    const check = await amqpConnection.channel.checkQueue(queue.queue);
-    expect(check.messageCount).toBe(1);
-    const message = await amqpConnection.channel.get(queue.queue, {
-      noAck: true,
-    });
-    expect(message).not.toBeNull();
-    const messageContent = (message as { content: Buffer }).content;
-    expect(JSON.parse(messageContent.toString('utf8'))).toEqual({
-      videoId: video.id,
-    });
-  });
+    // The job is delivered on the real broker. With no live consumer running
+    // (documented runbook), it sits in the queue: depth 1 and payload
+    // `{ videoId }`. With the container worker consuming, the message is
+    // picked up within milliseconds and the video is processed to `ready`
+    // instead — both outcomes prove delivery, so poll for either.
+    const deadline = Date.now() + 30_000;
+    let delivered = false;
+    let message: { content: Buffer } | null = null;
+    while (Date.now() < deadline) {
+      const check = await amqpConnection.channel.checkQueue(queue.queue);
+      if (check.messageCount >= 1) {
+        const fetched = await amqpConnection.channel.get(queue.queue, {
+          noAck: true,
+        });
+        message = fetched as { content: Buffer };
+        delivered = true;
+        break;
+      }
+      const current = await dataSource
+        .getRepository(Video)
+        .findOneByOrFail({ id: video.id });
+      if (current.status !== VideoStatus.PROCESSING) {
+        // consumed by the live worker: it processed to `ready` (valid media)
+        // or to `error` (the handshake test uploads random bytes, not a real
+        // video) — either way the job was delivered and taken off the queue.
+        delivered = true;
+        break;
+      }
+      await new Promise((resolve) => setTimeout(resolve, 500));
+    }
+    expect(delivered).toBe(true);
+    if (message) {
+      expect(JSON.parse(message.content.toString('utf8'))).toEqual({
+        videoId: video.id,
+      });
+    }
+  }, 40_000);
 
   it('reuses the open multipart session on a second start', async () => {
     const { video, userId } = await seedDraft();
