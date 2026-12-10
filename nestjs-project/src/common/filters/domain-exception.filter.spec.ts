@@ -10,6 +10,9 @@ import {
 } from '../exceptions/domain.exception';
 
 describe('DomainExceptionFilter', () => {
+  // expect.any(String) is typed as `any`; asserting the cast keeps the
+  // call-shape explicit without tripping the type-checked lint rules.
+  const ANY_MESSAGE = expect.any(String) as string;
   let filter: DomainExceptionFilter;
   let mockJson: jest.Mock;
   let mockStatus: jest.Mock;
@@ -27,8 +30,8 @@ describe('DomainExceptionFilter', () => {
       }),
       getArgs: () => [],
       getArgByIndex: () => null,
-      switchToRpc: () => ({}) as any,
-      switchToWs: () => ({}) as any,
+      switchToRpc: () => ({}),
+      switchToWs: () => ({}),
       getType: () => 'http',
     } as unknown as ArgumentsHost;
   });
@@ -51,7 +54,7 @@ describe('DomainExceptionFilter', () => {
     expect(mockJson).toHaveBeenCalledWith({
       statusCode: 401,
       error: 'INVALID_CREDENTIALS',
-      message: expect.any(String),
+      message: ANY_MESSAGE,
     });
   });
 
@@ -62,7 +65,7 @@ describe('DomainExceptionFilter', () => {
     expect(mockJson).toHaveBeenCalledWith({
       statusCode: 403,
       error: 'EMAIL_NOT_CONFIRMED',
-      message: expect.any(String),
+      message: ANY_MESSAGE,
     });
   });
 
@@ -73,7 +76,7 @@ describe('DomainExceptionFilter', () => {
     expect(mockJson).toHaveBeenCalledWith({
       statusCode: 401,
       error: 'INVALID_TOKEN',
-      message: expect.any(String),
+      message: ANY_MESSAGE,
     });
   });
 
@@ -84,7 +87,7 @@ describe('DomainExceptionFilter', () => {
     expect(mockJson).toHaveBeenCalledWith({
       statusCode: 401,
       error: 'TOKEN_EXPIRED',
-      message: expect.any(String),
+      message: ANY_MESSAGE,
     });
   });
 
@@ -95,7 +98,7 @@ describe('DomainExceptionFilter', () => {
     expect(mockJson).toHaveBeenCalledWith({
       statusCode: 401,
       error: 'TOKEN_REUSE_DETECTED',
-      message: expect.any(String),
+      message: ANY_MESSAGE,
     });
   });
 });

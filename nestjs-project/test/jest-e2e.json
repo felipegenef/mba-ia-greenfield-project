@@ -3,8 +3,23 @@
   "rootDir": ".",
   "testEnvironment": "node",
   "testRegex": ".e2e-spec.ts$",
+  "setupFiles": ["dotenv/config"],
+  "transformIgnorePatterns": ["node_modules/(?!(promise-breaker))"],
   "transform": {
-    "^.+\\.(t|j)s$": "ts-jest"
-  },
-  "setupFiles": ["dotenv/config"]
+    "node_modules/promise-breaker/.+\\.js$": [
+      "ts-jest",
+      {
+        "tsconfig": {
+          "module": "commonjs",
+          "moduleResolution": "node",
+          "resolvePackageJsonExports": false,
+          "allowJs": true,
+          "target": "ES2023",
+          "esModuleInterop": true,
+          "skipLibCheck": true
+        }
+      }
+    ],
+    "^(?!.*node_modules/promise-breaker).+\\.(t|j)s$": "ts-jest"
+  }
 }
