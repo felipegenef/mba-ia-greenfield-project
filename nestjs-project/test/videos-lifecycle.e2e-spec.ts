@@ -329,10 +329,7 @@ describe('Videos — full lifecycle (e2e, real worker in-process)', () => {
       .expect(401);
     await request(app.getHttpServer()).delete('/videos/whatever').expect(401);
 
-    const { videoId } = await createProcessingVideo(
-      ownerToken,
-      fixtureBytes,
-    );
+    const { videoId } = await createProcessingVideo(ownerToken, fixtureBytes);
 
     // Another user cannot touch the owner's upload or video.
     const start = await request(app.getHttpServer())
