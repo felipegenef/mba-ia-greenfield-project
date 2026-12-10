@@ -1,8 +1,8 @@
 ---
 kind: phase
 name: phase-03-videos
-status: in-progress
-current_si: SI-03.1
+status: done
+current_si: —
 sources_mtime:
   docs/phases/phase-03-videos/phase-03-videos.md: "2026-12-09T18:50:00-03:00"
 ---
@@ -23,7 +23,7 @@ sources_mtime:
 | SI-03.4 | done | slug unit + service unit/int + e2e parcial | Draft com slug único, exceções de domínio, controller + Swagger, @Public() reutilizado |
 | SI-03.5 | done | uploads unit/int (MinIO+RabbitMQ real) + e2e | Handshake multipart idempotente, publish pós-commit validado via checkQueue; RabbitMQModule compartilhado; test:e2e --runInBand fix |
 | SI-03.6 | done | storage filename + int com presign 200 + e2e | Playback/download públicos presignados, 409 VIDEO_NOT_READY |
-| SI-03.7 | pending | | |
-| SI-03.8 | pending | | |
-| SI-03.9 | pending | | |
-| SI-03.10 | pending | | |
+| SI-03.7 | done | consumer unit 3/3 + integration 4/4 (fila real, MinIO, ffmpeg) + boot do container | Worker real: `VideosConsumerService` (queue `video-processing` durable+DLX, prefetch 1, `Nack(false)` p/ DLQ), `rabbitmq-worker.module.ts` (handlers ON), `src/worker/{main,worker.module,worker-runtime.module}.ts` reais; container consumindo (smoke + consumers=1) |
+| SI-03.8 | done | recovery unit 4/4 (fake timers) + integration 2/2 (DB+RabbitMQ real) | `VideosRecoveryService`: sweep no boot + interval, re-enfileira `processing` stale (>15min), fresh/ready intocados |
+| SI-03.9 | done | `test/videos-lifecycle.e2e-spec.ts` 3/3; e2e completa 7 suites/77 testes | API + worker in-process (2 contextos, worker 1º — guard estático `bootstrapped` do lib), poll por DB (throttler 429), fixture ffmpeg; container worker também consumindo (competing consumers) — logs provam processamento real |
+| SI-03.10 | done | DoD: down -v→up→healthy→migrations; 38 suites/254 unit+int; 7 suites/77 e2e; tsc 0; lint 0 erros | Docs (root CLAUDE.md, nestjs-project/CLAUDE.md, progress), audit dos Critérios de Aceite; README bilíngue em commit separado. Runbook: suites com assert de profundidade de fila exigem `docker compose stop video-worker` (stop/start, sem down -v); e2e sempre com `--forceExit` |
