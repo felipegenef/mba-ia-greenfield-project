@@ -32,4 +32,13 @@ export default tseslint.config(
       "prettier/prettier": ["error", { endOfLine: "auto" }],
     },
   },
+  {
+    // Jest mocks: referencing mocked methods (expect(usersService.findByEmail)...)
+    // trips unbound-method, which cannot see jest.Mocked types. Standard
+    // typescript-eslint practice is to disable this rule in test files.
+    files: ['**/*.spec.ts', '**/*.integration-spec.ts', 'test/**/*.ts'],
+    rules: {
+      '@typescript-eslint/unbound-method': 'off',
+    },
+  },
 );

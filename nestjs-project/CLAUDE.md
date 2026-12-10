@@ -34,6 +34,10 @@ docker compose exec nestjs-api npm run start:dev
 Services:
 - `nestjs-api` — NestJS API, port `3000`
 - `db` — PostgreSQL 17, port `5432`, database `streamtube`, user/password `streamtube`
+- `mailpit` — SMTP catch-all, ports `1025` (SMTP) / `8025` (UI)
+- `minio` — S3-compatible object storage, ports `9000`/`9001` (healthcheck: `/minio/health/live`); `minio-init` one-shot creates the `streamtube` bucket
+- `rabbitmq` — RabbitMQ 3.13 + management UI, ports `5672` (AMQP) / `15672` (UI); user/password `streamtube`
+- `video-worker` — same image as the API, command `npm run worker`; consumes `video.process` jobs (ffprobe/ffmpeg pipeline), `restart: unless-stopped`
 
 All verification and teardown commands run on the **host machine**:
 
@@ -62,6 +66,7 @@ docker compose down
 npm run start:dev                        # Dev server with hot-reload
 npm run build                            # Compile to dist/
 npm run start:prod                       # Run compiled build
+npm run worker                           # Video worker (RabbitMQ consumer, container-only)
 
 npm test                                 # Unit tests
 npm run test:watch                       # Unit tests in watch mode
@@ -94,6 +99,14 @@ docker compose exec nestjs-api npm run test:e2e   # already configured
 Parallel execution causes FK violations, deadlocks, and cross-suite contamination because suites truncate or seed shared tables concurrently.
 
 During active development, run only the tests related to the file being changed (`npm test -- path/to/file.spec.ts`). Before declaring a task done, run the full suite — see the global `CLAUDE.md` → "Definition of Done (Technical)".
+
+Jest flags in this project: suites that open real connections need `--forceExit` (the RabbitMQ/TypeORM handles otherwise keep Jest alive after the run).
+
+**Video pipeline test notes:**
+
+- Fixtures are real mp4s generated in-container by `src/test/video-fixture.ts` (`generateTestVideo`, ffmpeg testsrc) — the container image ships ffmpeg.
+- Suites that assert queue depth after publishing (`videos-uploads.service.integration-spec`, `videos-recovery.integration-spec`) assume **no competing consumer**: `docker compose stop video-worker` before those runs and `docker compose start video-worker` after (stop/start, never `down -v`).
+- `test/videos-lifecycle.e2e-spec.ts` boots the worker runtime in-process (`VideosWorkerRuntimeModule`) and polls DB/HTTP state only, so it is safe with the container worker stopped or running.
 
 ## Long-running Processes
 
